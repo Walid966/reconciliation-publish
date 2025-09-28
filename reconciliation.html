@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام مطابقة العمليات</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- مكتبة SheetJS لمعالجة ملفات Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>نظام مطابقة العمليات</h1>
+        
+        <div class="upload-section">
+            <div class="file-upload">
+                <h3>ملف المزود</h3>
+                <p>قم بتحميل ملف Excel الخاص بعمليات المزود</p>
+                <input type="file" id="provider-file" accept=".xlsx, .xls">
+                <label for="provider-file">اختر الملف</label>
+                <div id="provider-file-name" class="file-name">لم يتم اختيار ملف</div>
+            </div>
+            
+            <div class="file-upload">
+                <h3>ملف التجار</h3>
+                <p>قم بتحميل ملف Excel الخاص بعمليات التجار</p>
+                <input type="file" id="merchant-file" accept=".xlsx, .xls">
+                <label for="merchant-file">اختر الملف</label>
+                <div id="merchant-file-name" class="file-name">لم يتم اختيار ملف</div>
+            </div>
+        </div>
+        
+        <div class="buttons">
+            <button id="reconcile-btn" disabled>بدء المطابقة</button>
+        </div>
+        
+        <div id="status" class="status"></div>
+        
+        <div id="matching-info" class="matching-info">
+            <h3>معلومات المطابقة</h3>
+            <p>يمكنك اختيار الأعمدة للمطابقة من كلا الملفين:</p>
+            <div class="column-selection">
+                <div class="select-group">
+                    <label for="provider-column">عمود المعرف (المزود):</label>
+                    <select id="provider-column" disabled>
+                        <option value="">-- اختر العمود --</option>
+                    </select>
+                </div>
+                <div class="select-group">
+                    <label for="merchant-column">عمود المعرف (التاجر):</label>
+                    <select id="merchant-column" disabled>
+                        <option value="">-- اختر العمود --</option>
+                    </select>
+                </div>
+            </div>
+            <div class="column-selection">
+                <div class="select-group">
+                    <label for="provider-amount-column">عمود القيمة (المزود):</label>
+                    <select id="provider-amount-column" disabled>
+                        <option value="">-- اختر العمود --</option>
+                    </select>
+                </div>
+                <div class="select-group">
+                    <label for="merchant-amount-column">عمود القيمة (التاجر):</label>
+                    <select id="merchant-amount-column" disabled>
+                        <option value="">-- اختر العمود --</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div id="results-section" class="results-section">
+            <h2>نتائج المطابقة</h2>
+            
+            <div class="results-tabs">
+                <div class="tab active" data-tab="matched">العمليات المتطابقة</div>
+                <div class="tab" data-tab="unmatched-provider">عمليات المزود غير المتطابقة</div>
+                <div class="tab" data-tab="unmatched-merchant">عمليات التجار غير المتطابقة</div>
+                <div class="tab" data-tab="summary">ملخص المطابقة</div>
+            </div>
+            
+            <div id="matched-tab" class="tab-content active">
+                <table id="matched-table">
+                    <thead>
+                        <tr>
+                            <th>رقم العملية</th>
+                            <th>تاريخ عملية المزود</th>
+                            <th>قيمة عملية المزود</th>
+                            <th>تاريخ عملية التاجر</th>
+                            <th>قيمة عملية التاجر</th>
+                            <th>الفرق</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button class="export-btn" id="export-matched">تصدير العمليات المتطابقة</button>
+            </div>
+            
+            <div id="unmatched-provider-tab" class="tab-content">
+                <table id="unmatched-provider-table">
+                    <thead>
+                        <tr>
+                            <th>رقم العملية</th>
+                            <th>التاريخ</th>
+                            <th>القيمة</th>
+                            <th>تفاصيل إضافية</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button class="export-btn" id="export-unmatched-provider">تصدير عمليات المزود غير المتطابقة</button>
+            </div>
+            
+            <div id="unmatched-merchant-tab" class="tab-content">
+                <table id="unmatched-merchant-table">
+                    <thead>
+                        <tr>
+                            <th>رقم العملية</th>
+                            <th>التاريخ</th>
+                            <th>القيمة</th>
+                            <th>تفاصيل إضافية</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button class="export-btn" id="export-unmatched-merchant">تصدير عمليات التجار غير المتطابقة</button>
+            </div>
+            
+            <div id="summary-tab" class="tab-content">
+                <table id="summary-table">
+                    <thead>
+                        <tr>
+                            <th>البيان</th>
+                            <th>العدد</th>
+                            <th>إجمالي القيمة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>إجمالي عمليات المزود</td>
+                            <td id="total-provider-count">0</td>
+                            <td id="total-provider-amount">0</td>
+                        </tr>
+                        <tr>
+                            <td>إجمالي عمليات التجار</td>
+                            <td id="total-merchant-count">0</td>
+                            <td id="total-merchant-amount">0</td>
+                        </tr>
+                        <tr>
+                            <td>العمليات المتطابقة</td>
+                            <td id="matched-count">0</td>
+                            <td id="matched-amount">0</td>
+                        </tr>
+                        <tr>
+                            <td>عمليات المزود غير المتطابقة</td>
+                            <td id="unmatched-provider-count">0</td>
+                            <td id="unmatched-provider-amount">0</td>
+                        </tr>
+                        <tr>
+                            <td>عمليات التجار غير المتطابقة</td>
+                            <td id="unmatched-merchant-count">0</td>
+                            <td id="unmatched-merchant-amount">0</td>
+                        </tr>
+                        <tr>
+                            <td>إجمالي الفروقات</td>
+                            <td>-</td>
+                            <td id="total-difference">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <button class="export-btn" id="export-summary">تصدير الملخص</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ربط ملف JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
